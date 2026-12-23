@@ -22,6 +22,15 @@ export function formatDayTitle(date: Date): string {
   return title.charAt(0).toUpperCase() + title.slice(1)
 }
 
+/** Тиждень від понеділка до неділі: «21–27 грудня» */
+export function formatWeekRange(date: Date): string {
+  const monday = addDays(date, -((date.getDay() + 6) % 7))
+  return new Intl.DateTimeFormat("uk", {
+    day: "numeric",
+    month: "long",
+  }).formatRange(monday, addDays(monday, 6))
+}
+
 /** 90 → «1:30» */
 export function formatMinutes(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`
@@ -45,11 +54,9 @@ export function getOverdueDays(task: Task, todayKey: string): number {
   return Math.round((Date.parse(todayKey) - Date.parse(task.dueDate)) / 864e5)
 }
 
-/** Прострочене, потім сьогоднішнє, потім решта; виконане внизу */
+/** Прострочене, потім сьогоднішнє, потім решта (і виконане) у порядку масиву */
 export function sortByUrgency(tasks: Task[], todayKey: string): Task[] {
   const rank = (task: Task): number =>
-    task.status === "done"
-      ? 3
-      : { overdue: 0, today: 1, none: 2 }[getUrgency(task, todayKey)]
+    ({ overdue: 0, today: 1, none: 2 })[getUrgency(task, todayKey)]
   return [...tasks].sort((a, b) => rank(a) - rank(b))
 }

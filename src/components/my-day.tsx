@@ -1,14 +1,7 @@
 import { useState } from "react"
 
 import { TaskItem } from "@/components/task-item"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Progress,
   ProgressLabel,
@@ -24,20 +17,22 @@ import {
   sortByUrgency,
   toDateKey,
 } from "@/lib/day"
-import type { TaskStatus } from "@/types/task"
+import type { Task, TaskStatus } from "@/types/task"
 
-function describeUrgent(overdue: number, dueToday: number): string {
-  const total = overdue + dueToday
-  if (total === 0) return "Нічого не горить."
+const FEW_TASKS: Record<number, string> = { 2: "дві", 3: "три", 4: "чотири" }
 
-  const count = `${total} ${plural(total, ["задача", "задачі", "задач"])}`
-  if (overdue === 0) return `Сьогодні горить ${count}.`
-
-  const late = `${overdue} ${plural(overdue, ["прострочена", "прострочені", "прострочених"])}`
-  return dueToday === 0
-    ? `Горить ${late} ${plural(overdue, ["задача", "задачі", "задач"])}.`
-    : `Горить ${count}: ${late}, ${dueToday} на сьогодні.`
+function describeUrgent(urgentCount: number, allDone: boolean): string {
+  if (allDone) return "Усе на сьогодні зроблено."
+  if (urgentCount === 0) return "Нічого не горить."
+  if (urgentCount === 1) return "Сьогодні горить одна задача."
+  if (urgentCount in FEW_TASKS) {
+    return `Сьогодні горять ${FEW_TASKS[urgentCount]} задачі.`
+  }
+  return `Сьогодні горить ${urgentCount} ${plural(urgentCount, ["задача", "задачі", "задач"])}.`
 }
+
+const sumEstimates = (tasks: Task[]): number =>
+  tasks.reduce((sum, task) => sum + task.estimateMinutes, 0)
 
 export function MyDay() {
   const [today] = useState(() => new Date())
@@ -54,43 +49,32 @@ export function MyDay() {
 
   const open = tasks.filter((task) => task.status !== "done")
   const doneCount = tasks.length - open.length
-  const minutesLeft = open.reduce((sum, task) => sum + task.estimateMinutes, 0)
-  const overdue = open.filter(
-    (task) => getUrgency(task, todayKey) === "overdue"
-  )
-  const dueToday = open.filter((task) => getUrgency(task, todayKey) === "today")
-  const next = overdue[0] ?? dueToday[0]
-  const nextStarted = next?.status === "in-progress"
+  const allDone = open.length === 0
+  const urgent = open.filter((task) => getUrgency(task, todayKey) !== "none")
+  const currentTask =
+    open.find((task) => task.status === "in-progress") ?? open[0]
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:px-8 sm:py-12">
+    <main className="mx-auto flex min-h-svh w-full max-w-[79rem] flex-col gap-10 px-4 py-8 sm:px-8 sm:py-14">
       <header className="flex flex-col gap-8">
         <h1 className="font-display text-[clamp(3.25rem,10vw,7.5rem)] leading-[1.05] font-bold tracking-tight text-balance">
           {formatDayTitle(today)}
         </h1>
 
-        <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-6">
-          <div className="flex flex-col items-start gap-4">
-            <div role="status" className="flex flex-col gap-1">
-              <p className="text-xl font-medium">
-                {describeUrgent(overdue.length, dueToday.length)}
+        <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+          <div role="status" className="flex flex-col gap-1">
+            <p className="text-xl font-medium">
+              {describeUrgent(urgent.length, allDone)}
+            </p>
+            {!allDone && (
+              <p className="text-sm text-muted-foreground">
+                {urgent.length > 0 ? "На термінове треба" : "Лишилося роботи"}{" "}
+                <span className="font-mono text-xs text-foreground tabular-nums">
+                  {formatMinutes(
+                    sumEstimates(urgent.length > 0 ? urgent : open)
+                  )}
+                </span>
               </p>
-              {next && (
-                <p className="text-muted-foreground">
-                  {nextStarted ? "Зараз у роботі" : "Почни з задачі"} «
-                  {next.title}».
-                </p>
-              )}
-            </div>
-            {next && (
-              <Button
-                size="lg"
-                onClick={() =>
-                  setStatus(next.id, nextStarted ? "done" : "in-progress")
-                }
-              >
-                {nextStarted ? "Завершити задачу" : "Почати задачу"}
-              </Button>
             )}
           </div>
 
@@ -100,25 +84,22 @@ export function MyDay() {
             getAriaValueText={() => `${doneCount} з ${tasks.length}`}
             className="items-baseline **:data-[slot=progress-indicator]:bg-foreground motion-reduce:**:data-[slot=progress-indicator]:transition-none"
           >
-            <ProgressLabel>Виконано</ProgressLabel>
-            <ProgressValue className="font-mono text-3xl text-foreground [word-spacing:-0.35em]">
+            <ProgressValue className="ml-0 font-mono text-3xl text-foreground [word-spacing:-0.35em]">
               {() => `${doneCount} з ${tasks.length}`}
             </ProgressValue>
+            <ProgressLabel className="ml-auto font-normal text-muted-foreground">
+              виконано
+            </ProgressLabel>
           </Progress>
         </div>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-        <Card className="pb-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card className="pb-0">
           <CardHeader>
             <CardTitle>
               <h2>Задачі на сьогодні</h2>
             </CardTitle>
-            <CardDescription>
-              {open.length > 0
-                ? `Лишилося роботи на ${formatMinutes(minutesLeft)} год`
-                : "Усе зроблено"}
-            </CardDescription>
           </CardHeader>
           <CardContent className="px-0">
             <ul>
@@ -128,6 +109,13 @@ export function MyDay() {
                   task={task}
                   todayKey={todayKey}
                   index={index}
+                  isCurrent={task.id === currentTask?.id}
+                  onAction={() =>
+                    setStatus(
+                      task.id,
+                      task.status === "in-progress" ? "done" : "in-progress"
+                    )
+                  }
                   onDoneChange={(id, done) =>
                     setStatus(id, done ? "done" : "todo")
                   }

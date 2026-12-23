@@ -7,8 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { formatMinutes } from "@/lib/day"
-import { cn } from "@/lib/utils"
+import { formatMinutes, formatWeekRange } from "@/lib/day"
 import type { WeekDay } from "@/types/task"
 
 type WeekSummaryProps = {
@@ -22,59 +21,34 @@ export function WeekSummary({ days, goalMinutes, today }: WeekSummaryProps) {
   const total = days
     .slice(0, todayIndex + 1)
     .reduce((sum, day) => sum + day.trackedMinutes, 0)
-  const left = goalMinutes - total
-  const longestDay = Math.max(...days.map((day) => day.trackedMinutes), 1)
+  const percent = Math.round((total / goalMinutes) * 100)
+  const goalHours = goalMinutes / 60
 
   return (
-    <Card size="sm">
+    <Card>
       <CardHeader>
         <CardTitle>
           <h2>Години за тиждень</h2>
         </CardTitle>
-        <CardDescription>
-          {left > 0
-            ? `Ще ${formatMinutes(left)} до цілі ${formatMinutes(goalMinutes)}`
-            : "Ціль тижня виконано"}
-        </CardDescription>
+        <CardDescription>{formatWeekRange(today)}</CardDescription>
         <CardAction className="font-mono text-xl leading-none tabular-nums">
           {formatMinutes(total)}
         </CardAction>
       </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col gap-1">
-          {days.map((day, index) => {
-            const upcoming = index > todayIndex
-            const isToday = index === todayIndex
-            const minutes = upcoming ? 0 : day.trackedMinutes
-
-            return (
-              <li
-                key={day.label}
-                aria-current={isToday ? "date" : undefined}
-                className={cn(
-                  "grid grid-cols-[1.5rem_1fr_2.5rem] items-center gap-3",
-                  isToday ? "font-medium" : "text-muted-foreground"
-                )}
-              >
-                <span>{day.label}</span>
-                <Progress
-                  value={minutes}
-                  max={longestDay}
-                  aria-label={day.name}
-                  getAriaValueText={() => `${formatMinutes(minutes)} год`}
-                  className={cn(
-                    isToday
-                      ? "**:data-[slot=progress-indicator]:bg-foreground"
-                      : "**:data-[slot=progress-indicator]:bg-muted-foreground"
-                  )}
-                />
-                <span className="text-right font-mono text-xs tabular-nums">
-                  {upcoming ? "–" : formatMinutes(minutes)}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+      <CardContent className="flex flex-col gap-3">
+        <Progress
+          value={Math.min(total, goalMinutes)}
+          max={goalMinutes}
+          aria-label="Прогрес до тижневої цілі"
+          getAriaValueText={() => `${formatMinutes(total)} з ${goalHours} год`}
+          className="**:data-[slot=progress-indicator]:bg-foreground motion-reduce:**:data-[slot=progress-indicator]:transition-none"
+        />
+        <div className="flex items-baseline justify-between gap-4 text-muted-foreground">
+          <span>Ціль {goalHours} год</span>
+          <span className="font-mono text-xs text-foreground tabular-nums">
+            {percent}%
+          </span>
+        </div>
       </CardContent>
     </Card>
   )
