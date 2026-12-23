@@ -69,7 +69,7 @@ export function MyDay() {
           {formatDayTitle(today)}
         </h1>
 
-        <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+        <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-6">
           <div className="flex flex-col items-start gap-4">
             <div role="status" className="flex flex-col gap-1">
               <p className="text-xl font-medium">
@@ -108,7 +108,7 @@ export function MyDay() {
         </div>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <Card className="pb-0 [--card-spacing:--spacing(4)] sm:[--card-spacing:--spacing(6)]">
           <CardHeader>
             <CardTitle>

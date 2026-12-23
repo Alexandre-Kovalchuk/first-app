@@ -1,5 +1,6 @@
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -25,27 +26,22 @@ export function WeekSummary({ days, goalMinutes, today }: WeekSummaryProps) {
   const longestDay = Math.max(...days.map((day) => day.trackedMinutes), 1)
 
   return (
-    <Card className="[--card-spacing:--spacing(6)]">
+    <Card size="sm">
       <CardHeader>
         <CardTitle>
           <h2>Години за тиждень</h2>
         </CardTitle>
         <CardDescription>
           {left > 0
-            ? `До цілі лишилося ${formatMinutes(left)} год`
+            ? `Ще ${formatMinutes(left)} до цілі ${formatMinutes(goalMinutes)}`
             : "Ціль тижня виконано"}
         </CardDescription>
+        <CardAction className="font-mono text-xl leading-none tabular-nums">
+          {formatMinutes(total)}
+        </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <p className="flex items-baseline gap-2">
-          <span className="font-mono text-3xl tabular-nums">
-            {formatMinutes(total)}
-          </span>
-          <span className="text-muted-foreground">
-            з {formatMinutes(goalMinutes)} год
-          </span>
-        </p>
-        <ul className="flex flex-col gap-3">
+      <CardContent>
+        <ul className="flex flex-col gap-1">
           {days.map((day, index) => {
             const upcoming = index > todayIndex
             const isToday = index === todayIndex
